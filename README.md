@@ -159,8 +159,54 @@ pip install python-telegram-bot==20.7
 
 File: `/teleprint/main.py`
 
-```python
-# (script omitted for brevity – same as sebelumnya)
+``` python
+from telegram import Update
+from telegram.ext import ApplicationBuilder, MessageHandler, filters, ContextTy>
+import os
+import subprocess
+
+TOKEN = "TOKEN_BOT"
+PRINT_DIR = "/teleprint/tmp/print"
+
+os.makedirs(PRINT_DIR, exist_ok=True)
+
+async def handle_file(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    doc = update.message.document
+    file = await doc.get_file()
+
+    file_path = f"{PRINT_DIR}/{doc.file_name}"
+    await file.download_to_drive(file_path)
+
+    # Pilih salah satu dari subprocess nya hapus yang ngga perlu (kalau berwarna hapus yang hitam putih)
+
+    # Print otomatis (Berwarna)
+    subprocess.run([
+    "lp",
+    "-d", "EPSON_L3110_Series",
+    "-o", "media=A4",
+    "-o", "fit-to-page",
+    "-o", "print-color-mode=color",
+    "-o", "ColorModel=RGB",
+    file_path
+    ])
+
+    # Print Otomatis (Hitam Putih)
+    subprocess.run([
+    "lp",
+    "-d", "EPSON_L3110_Series",
+    "-o", "media=A4",
+    "-o", "fit-to-page",
+    "-o", "print-color-mode=monochrome",
+    "-o", "ColorModel=Gray",
+    file_path
+    ])
+
+
+    await update.message.reply_text(f"🖨️ File `{doc.file_name}` sedang dicetak")
+
+app = ApplicationBuilder().token(TOKEN).build()
+app.add_handler(MessageHandler(filters.Document.ALL, handle_file))
+app.run_polling()
 ```
 
 ---
